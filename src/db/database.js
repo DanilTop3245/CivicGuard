@@ -192,3 +192,4 @@ export const deleteViolation = async (id) => {
         return null;
     }
 };
+
