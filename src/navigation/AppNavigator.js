@@ -4,14 +4,15 @@ import { styles, darkTheme } from '../assets/styles';
 import Calendar from '../components/Calendar/Calendar';
 import DayTaskScreen from '../components/Calendar/DayTaskScreen';
 import ReportScreen from "../components/Report/ReportScreen";
+import MapScreen from "../components/Map/MapScreen"
 
-function MapScreen({ theme }) {
-    return (
-        <View style={[styles.mainContainer, theme && darkTheme.mainContainer, { flex: 1 }]}>
-            <Text style={[styles.userNameText, theme && darkTheme.textPrimary]}>Map with violation markers</Text>
-        </View>
-    );
-}
+// function MapScreen({ theme }) {
+//     return (
+//         <View style={[styles.mainContainer, theme && darkTheme.mainContainer, { flex: 1 }]}>
+//             <Text style={[styles.userNameText, theme && darkTheme.textPrimary]}>Map with violation markers</Text>
+//         </View>
+//     );
+// }
 
 // function ReportScreen({ theme, currentUser }) {
 //     return (
