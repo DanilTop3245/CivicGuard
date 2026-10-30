@@ -3,6 +3,7 @@ import { View, Text } from 'react-native';
 import { styles, darkTheme } from '../assets/styles';
 import Calendar from '../components/Calendar/Calendar';
 import DayTaskScreen from '../components/Calendar/DayTaskScreen';
+import ReportScreen from "../components/Report/ReportScreen";
 
 function MapScreen({ theme }) {
     return (
@@ -12,17 +13,17 @@ function MapScreen({ theme }) {
     );
 }
 
-function ReportScreen({ theme, currentUser }) {
-    return (
-        <View style={[styles.mainContainer, theme && darkTheme.mainContainer, { flex: 1 }]}>
-            {currentUser ? (
-                <Text style={[styles.userNameText, theme && darkTheme.textPrimary]}>Camera & Report Form</Text>
-            ) : (
-                <Text style={[styles.taskEmptyMessage, { color: '#EF4444' }]}>Please Sign In to report violations!</Text>
-            )}
-        </View>
-    );
-}
+// function ReportScreen({ theme, currentUser }) {
+//     return (
+//         <View style={[styles.mainContainer, theme && darkTheme.mainContainer, { flex: 1 }]}>
+//             {currentUser ? (
+//                 <Text style={[styles.userNameText, theme && darkTheme.textPrimary]}>Camera & Report Form</Text>
+//             ) : (
+//                 <Text style={[styles.taskEmptyMessage, { color: '#EF4444' }]}>Please Sign In to report violations!</Text>
+//             )}
+//         </View>
+//     );
+// }
 
 export default function AppNavigator({
                                          activeTab,
