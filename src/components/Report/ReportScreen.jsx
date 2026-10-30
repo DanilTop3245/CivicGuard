@@ -18,7 +18,7 @@ export default function ReportScreen({ theme, currentUser, onViolationAdded }) {
             try {
                 let { status } = await Location.requestForegroundPermissionsAsync();
                 if (status === 'granted') {
-                    // Добавим таймаут или проверку, включены ли службы
+                    // Add
                     let loc = await Location.getCurrentPositionAsync({
                         accuracy: Location.Accuracy.Balanced,
                     });
@@ -69,7 +69,7 @@ export default function ReportScreen({ theme, currentUser, onViolationAdded }) {
         const currentDate = new Date().toISOString().split('T')[0];
         const geoString = location
             ? JSON.stringify({ lat: location.latitude, lng: location.longitude })
-            : JSON.stringify({ lat: 0, lng: 0 }); // Заглушка, если геолокация недоступна
+            : JSON.stringify({ lat: 0, lng: 0 }); // if geo false
 
         await insertViolation(
             description.trim(),
@@ -111,10 +111,9 @@ export default function ReportScreen({ theme, currentUser, onViolationAdded }) {
                     </TouchableOpacity>
                 </View>
             ) : (
-                // Главный контейнер для камеры на весь экран
+                // Main container for camera
                 <View style={localStyles.cameraContainer}>
                     <CameraView style={localStyles.camera} facing={facing} ref={cameraRef}>
-                        {/* Кнопка спуска вынесена наружу через absolute-позиционирование, убирая предупреждение WARN */}
                         <View style={localStyles.buttonOverlay}>
                             <TouchableOpacity
                                 style={localStyles.captureButton}
@@ -155,7 +154,7 @@ const localStyles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'center',
         alignItems: 'flex-end',
-        marginBottom: 40, // Отступ снизу для кнопки
+        marginBottom: 60,
     },
     captureButton: {
         width: 75,
