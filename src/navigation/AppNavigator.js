@@ -1,66 +1,59 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { styles, darkTheme } from '../assets/styles';
-import Calendar from '../components/Calendar/Calendar';
-import DayTaskScreen from '../components/Calendar/DayTaskScreen';
-import ReportScreen from "../components/Report/ReportScreen";
-import MapScreen from "../components/Map/MapScreen"
+import { createDrawerNavigator } from '@react-navigation/drawer';
+import TabNavigator from './TabNavigator';
+import SignInScreen from '../Auth/SignInScreen';
+import SignUpScreen from '../Auth/SignUpScreen';
+import CustomDrawerContent from './CustomDrawerContent';
+import { useApp } from '../context/AppContext';
 
-// function MapScreen({ theme }) {
-//     return (
-//         <View style={[styles.mainContainer, theme && darkTheme.mainContainer, { flex: 1 }]}>
-//             <Text style={[styles.userNameText, theme && darkTheme.textPrimary]}>Map with violation markers</Text>
-//         </View>
-//     );
-// }
+const Drawer = createDrawerNavigator();
 
-// function ReportScreen({ theme, currentUser }) {
-//     return (
-//         <View style={[styles.mainContainer, theme && darkTheme.mainContainer, { flex: 1 }]}>
-//             {currentUser ? (
-//                 <Text style={[styles.userNameText, theme && darkTheme.textPrimary]}>Camera & Report Form</Text>
-//             ) : (
-//                 <Text style={[styles.taskEmptyMessage, { color: '#EF4444' }]}>Please Sign In to report violations!</Text>
-//             )}
-//         </View>
-//     );
-// }
-
-export default function AppNavigator({
-                                         activeTab,
-                                         theme,
-                                         tasks,
-                                         selectedDate,
-                                         setSelectedDate,
-                                         currentUser,
-                                         refreshTasks
-                                     }) {
-    if (activeTab === 'map') {
-        return <MapScreen theme={theme} />;
-    }
-
-    if (activeTab === 'report') {
-        return <ReportScreen theme={theme} currentUser={currentUser} />;
-    }
+export default function AppNavigator() {
+    const { theme } = useApp();
 
     return (
-        <View style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' }}>
-            {selectedDate ? (
-                <DayTaskScreen
-                    theme={theme}
-                    date={selectedDate}
-                    tasks={tasks}
-                    userId={currentUser?.id}
-                    onBack={() => setSelectedDate(null)}
-                    onRefresh={() => refreshTasks()}
-                />
-            ) : (
-                <Calendar
-                    theme={theme}
-                    onSelectedDay={(date) => setSelectedDate(date)}
-                    tasks={tasks}
-                />
-            )}
-        </View>
+        <Drawer.Navigator
+            drawerContent={(props) => <CustomDrawerContent {...props} />}
+            screenOptions={{
+                drawerType: 'front',
+                drawerStyle: {
+                    width: 290,
+                    backgroundColor: theme ? '#1E293B' : '#FFFFFF',
+                },
+                headerStyle: {
+                    backgroundColor: theme ? '#1E293B' : '#FFFFFF',
+                    shadowColor: '#000',
+                    elevation: 3,
+                },
+                headerTintColor: theme ? '#F8FAFC' : '#1E293B',
+                headerTitleStyle: {
+                    fontWeight: 'bold',
+                    fontSize: 18,
+                },
+            }}
+        >
+            <Drawer.Screen
+                name="MainTabs"
+                component={TabNavigator}
+                options={{
+                    headerShown: false,
+                    title: 'Violations & Map',
+                }}
+            />
+            <Drawer.Screen
+                name="SignIn"
+                component={SignInScreen}
+                options={{
+                    title: 'Sign In',
+                }}
+            />
+            <Drawer.Screen
+                name="SignUp"
+                component={SignUpScreen}
+                options={{
+                    title: 'Sign Up',
+                }}
+            />
+        </Drawer.Navigator>
     );
 }

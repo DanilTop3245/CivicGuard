@@ -1,79 +1,122 @@
-import { FlatList, Text, TextInput, TouchableOpacity, View } from "react-native"
-import { styles, darkTheme } from '../../assets/styles'
-import { useState } from "react"
-import { insertTask } from "../../db/database"
-import TaskDetailScreen from "./TaskDetailScreen"
+import React, { useState, useEffect } from 'react';
+import { FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
+import { styles, darkTheme } from '../../assets/styles';
+import TaskDetailScreen from './TaskDetailScreen';
+import { useApp } from '../../context/AppContext';
+import { fetchViolationsByDateApi } from '../../services/apiService';
+import { syncServerViolationsToLocal } from '../../db/database';
+import { ArrowLeftIcon, CameraIcon } from '../icons/AppIcons';
 
-export default function DayTaskScreen({ date, onBack, tasks, onRefresh, userId, theme }) {
-    const [activeTask, setActiveTask] = useState(null)
-    const [newTitle, setNewTitle] = useState('')
+export default function DayTaskScreen({ date, onBack }) {
+    const { violations, refreshViolations, theme } = useApp();
+    const [activeViolation, setActiveViolation] = useState(null);
 
-    const currentDayTasks = tasks.filter(t => t.date === date)
+    const dayViolations = violations.filter(v => v.date === date);
 
-    async function addTask() {
-        if (newTitle.trim()) {
-            await insertTask(newTitle.trim(), '', date, userId || null)
-            setNewTitle('')
-            await onRefresh(userId)
-        }
-    }
+    useEffect(() => {
+        let isMounted = true;
+        fetchViolationsByDateApi(date).then(async (res) => {
+            if (isMounted && res.success && Array.isArray(res.violations)) {
+                await syncServerViolationsToLocal(res.violations);
+                if (isMounted) {
+                    await refreshViolations();
+                }
+            }
+        });
 
-    if (activeTask) {
+        return () => {
+            isMounted = false;
+        };
+    }, [date]);
+
+    if (activeViolation) {
         return (
             <TaskDetailScreen
-                theme={theme}
-                task={activeTask}
-                onClose={() => setActiveTask(null)}
-                onRefresh={onRefresh}
+                violation={activeViolation}
+                task={activeViolation}
+                onClose={() => setActiveViolation(null)}
+                onRefresh={refreshViolations}
             />
-        )
+        );
     }
 
+    const resolveThumbUri = (item) => {
+        if (item.url && typeof item.url === 'string') {
+            let u = item.url.trim();
+            if (u.includes('cloudinary.com') && u.includes('/upload/') && !u.includes('/w_')) {
+                u = u.replace('/upload/', '/upload/w_200,c_limit,q_auto,f_auto/');
+            }
+            return u;
+        }
+        if (item.image && typeof item.image === 'string' && (item.image.startsWith('file:') || item.image.startsWith('data:') || item.image.startsWith('content:'))) {
+            return item.image;
+        }
+        return null;
+    };
+
     return (
-        <View style={[styles.detailContainer, theme && darkTheme.card]}>
+        <View style={[styles.detailContainer, theme && darkTheme.card, { width: '96%', maxWidth: 500, padding: 20 }]}>
             <View style={styles.detailHeader}>
-                <TouchableOpacity style={[styles.detailBackBtn, theme && darkTheme.surfaceSecondary]} onPress={onBack}>
-                    <Text style={[styles.detailBackBtnText, theme && darkTheme.textPrimary]}>← Back</Text>
+                <TouchableOpacity
+                    style={[styles.detailBackBtn, theme && darkTheme.surfaceSecondary, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}
+                    onPress={onBack}
+                    activeOpacity={0.7}
+                >
+                    <ArrowLeftIcon size={16} color={theme ? '#F8FAFC' : '#1E293B'} />
+                    <Text style={[styles.detailBackBtnText, theme && darkTheme.textPrimary]}>Back</Text>
                 </TouchableOpacity>
                 <Text style={[styles.detailDateText, theme && darkTheme.textPrimary]}>{date}</Text>
                 <View style={{ width: 60 }} />
             </View>
 
-            <View style={styles.taskInputRow}>
-                <TextInput
-                    style={[styles.taskInputField, theme && darkTheme.input]}
-                    placeholder="New task..."
-                    placeholderTextColor={theme ? "#94A3B8" : "#9CA3AF"}
-                    value={newTitle}
-                    onChangeText={setNewTitle}
-                />
-                <TouchableOpacity style={styles.taskSubmitBtn} onPress={addTask}>
-                    <Text style={styles.taskSubmitBtnText}>Add</Text>
-                </TouchableOpacity>
-            </View>
-
-            {currentDayTasks.length === 0 ? (
-                <Text style={[styles.taskEmptyMessage, theme && darkTheme.textSecondary]}>No tasks on this day</Text>
+            {dayViolations.length === 0 ? (
+                <Text style={[styles.taskEmptyMessage, theme && darkTheme.textSecondary]}>
+                    No recorded violations on this date.
+                </Text>
             ) : (
                 <FlatList
-                    data={currentDayTasks}
+                    data={dayViolations}
                     keyExtractor={(item) => String(item.id)}
-                    renderItem={({ item }) => (
-                        <TouchableOpacity
-                            style={[styles.taskRowItem, theme && darkTheme.taskItem]}
-                            onPress={() => setActiveTask(item)}
-                        >
-                            <Text
-                                style={[styles.taskRowText, theme && darkTheme.textPrimary]}
-                                numberOfLines={1}
-                                ellipsizeMode="tail"
+                    renderItem={({ item }) => {
+                        const thumbUri = resolveThumbUri(item);
+
+                        return (
+                            <TouchableOpacity
+                                style={[styles.taskRowItem, theme && darkTheme.taskItem, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}
+                                onPress={() => setActiveViolation(item)}
+                                activeOpacity={0.7}
                             >
-                                {item.title}
-                            </Text>
-                        </TouchableOpacity>
-                    )}
+                                {thumbUri ? (
+                                    <Image
+                                        source={{ uri: thumbUri }}
+                                        style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: '#E2E8F0' }}
+                                        contentFit="cover"
+                                        transition={150}
+                                        cachePolicy="memory-disk"
+                                    />
+                                ) : (
+                                    <View style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: theme ? '#1E293B' : '#E2E8F0', alignItems: 'center', justifyContent: 'center' }}>
+                                        <CameraIcon size={20} color="#94A3B8" />
+                                    </View>
+                                )}
+                                <View style={{ flex: 1 }}>
+                                    <Text
+                                        style={[styles.taskRowText, theme && darkTheme.textPrimary, { fontWeight: '600' }]}
+                                        numberOfLines={1}
+                                        ellipsizeMode="tail"
+                                    >
+                                        {item.description}
+                                    </Text>
+                                    <Text style={{ fontSize: 11, color: theme ? '#94A3B8' : '#6B7280', marginTop: 2 }}>
+                                        ID #{item.id} • {item.isSynced ? 'Synced' : 'Local'}
+                                    </Text>
+                                </View>
+                            </TouchableOpacity>
+                        );
+                    }}
                 />
             )}
         </View>
-    )
+    );
 }
